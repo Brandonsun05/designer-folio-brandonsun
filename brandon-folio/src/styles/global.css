@@ -1402,3 +1402,58 @@ ul { padding: 0; list-style: none; }
 @media (max-width: 560px) {
   .feat__row { flex-direction: column; align-items: flex-start; gap: 6px; }
 }
+
+/* ── Level-by-level process (project pages) */
+.lvls { display: flex; flex-direction: column; gap: clamp(28px, 3vw, 48px); }
+.lvl__title { font-family: var(--f-display); font-weight: 800; font-size: clamp(1.05rem, 1.4vw, 1.4rem); text-transform: uppercase; letter-spacing: 0.01em; margin: 0 0 12px; }
+.lvl__row { display: grid; grid-template-columns: repeat(var(--n, 3), minmax(0, 1fr)); gap: clamp(10px, 1.2vw, 18px); }
+.lvl__shot { margin: 0; position: relative; min-width: 0; }
+.lvl__shot button { display: block; width: 100%; padding: 0; border: 2px solid var(--ink); border-radius: 12px; overflow: hidden; background: var(--ink); cursor: zoom-in; transition: box-shadow 0.3s var(--ease), transform 0.3s var(--ease); }
+.lvl__shot button:hover { box-shadow: 5px 5px 0 var(--ink); transform: translate(-2px, -2px); }
+.lvl__shot img { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; }
+.lvl__shot figcaption { margin-top: 8px; font-size: 0.7rem; letter-spacing: 0.12em; text-transform: uppercase; opacity: 0.6; }
+/* arrows between stages */
+.lvl__shot:not(:last-child)::after {
+  content: '→'; position: absolute; right: calc(-0.5 * clamp(10px, 1.2vw, 18px) - 0.45em); top: calc(50% - 0.9em);
+  font-size: 1rem; line-height: 1; padding: 2px 4px; border-radius: 999px; background: var(--paper); color: var(--ink); z-index: 1;
+}
+.lvl__tracks { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: 10px; margin-top: 14px; }
+
+/* audio player */
+.aclip { display: flex; align-items: center; gap: 12px; padding: 10px 14px 10px 10px; border: 2px solid var(--ink); border-radius: 999px; background: var(--paper); }
+.aclip__btn { flex: none; width: 38px; height: 38px; border-radius: 50%; border: 0; display: grid; place-items: center; background: var(--ink); color: var(--paper); cursor: pointer; transition: background 0.2s, color 0.2s; }
+.aclip.is-on .aclip__btn, .aclip__btn:hover { background: var(--pink); color: var(--ink); }
+.aclip__body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+.aclip__label { font-size: 0.72rem; letter-spacing: 0.1em; text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.aclip__loop { opacity: 0.55; }
+.aclip__bar { height: 6px; border-radius: 999px; background: rgba(11, 10, 16, 0.15); cursor: pointer; overflow: hidden; }
+.aclip__bar span { display: block; height: 100%; background: var(--ink); border-radius: inherit; }
+.aclip.is-on .aclip__bar span { background: var(--pink); }
+.aclip__time { flex: none; font-size: 0.7rem; opacity: 0.6; }
+
+@media (max-width: 720px) {
+  /* phones: swipe sideways through the stages of a level */
+  .lvl__row { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; padding-bottom: 6px; }
+  .lvl__shot { flex: 0 0 82%; scroll-snap-align: start; }
+  .lvl__shot:not(:last-child)::after { display: none; }
+}
+
+/* ── Sound design cards (project pages) */
+.snds { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(14px, 1.6vw, 24px); }
+.snd { display: flex; gap: clamp(14px, 1.4vw, 22px); align-items: center; padding: clamp(14px, 1.4vw, 20px); border: 2px solid var(--ink); border-radius: 18px; background: rgba(11, 10, 16, 0.03); }
+.snd__img { flex: none; width: clamp(90px, 9vw, 140px); aspect-ratio: 1; display: grid; place-items: center; }
+.snd__img img { max-width: 100%; max-height: 100%; object-fit: contain; }
+.snd__body { min-width: 0; flex: 1; }
+.snd__body .lvl__title { margin-bottom: 10px; }
+.snd__note { margin: -4px 0 10px; font-size: 0.9rem; opacity: 0.7; }
+.snd__clips { display: flex; flex-wrap: wrap; gap: 8px; }
+.achip {
+  display: inline-flex; align-items: center; gap: 7px;
+  padding: 7px 12px; border: 1.5px solid var(--ink); border-radius: 999px; background: var(--paper);
+  font-size: 0.72rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink); cursor: pointer;
+  transition: background 0.2s, transform 0.2s var(--ease);
+}
+.achip:hover { background: var(--lime); transform: translateY(-1px); }
+.achip.is-on { background: var(--pink); }
+.achip audio { display: none; }
+@media (max-width: 900px) { .snds { grid-template-columns: 1fr; } }

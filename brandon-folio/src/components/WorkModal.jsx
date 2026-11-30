@@ -2,16 +2,34 @@ import { useEffect, useRef, useState } from 'react';
 import { catLabel, profile } from '../data.js';
 import SplinePlayer from './SplinePlayer.jsx';
 import JustifiedGallery from './JustifiedGallery.jsx';
+import AudioClip from './AudioClip.jsx';
 
 // YouTube "facade": shows the thumbnail + play button, and only loads the
 // real player when clicked. Keeps the page fast with several videos.
 function YouTube({ id, label, autoplay = false }) {
   const [on, setOn] = useState(autoplay);
+  const boxRef = useRef(null);
+  const frameRef = useRef(null);
+  // scrolled out of view → pause the video (press play again to carry on)
+  useEffect(() => {
+    const el = boxRef.current;
+    if (!el || !on) return;
+    const io = new IntersectionObserver(([entry]) => {
+      if (entry.isIntersecting) return;
+      frameRef.current?.contentWindow?.postMessage(
+        JSON.stringify({ event: 'command', func: 'pauseVideo', args: [] }),
+        '*'
+      );
+    });
+    io.observe(el);
+    return () => io.disconnect();
+  }, [on]);
   return (
-    <div className="yt">
+    <div className="yt" ref={boxRef}>
       {on ? (
         <iframe
-          src={`https://www.youtube-nocookie.com/embed/${id}?autoplay=1&rel=0&modestbranding=1&playsinline=1`}
+          ref={frameRef}
+          src={`https://www.youtube-nocookie.com/embed/${id}?autoplay=1&rel=0&modestbranding=1&playsinline=1&enablejsapi=1`}
           title={label || 'Project video'}
           allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
           allowFullScreen
@@ -96,7 +114,10 @@ export default function WorkModal({ work, list = [], onNavigate, onClose }) {
   const sideBySide = !hasSpline && work.videoLayout === 'side-by-side' && (work.videos?.length || 0) > 1;
   const moreVideos = sideBySide ? [] : hasSpline ? work.videos || [] : rest;
   const brief = work.brief || (work.desc ? [work.desc] : []);
-  const gallery = work.gallery || [];
+  // Level-by-level process (e.g. Bob Rush): images open in the same lightbox, before the gallery images
+  const levels = work.levels || [];
+  const levelShots = levels.flatMap((lv) => lv.images);
+  const gallery = [...levelShots, ...(work.gallery || [])];
 
   return (
     <div className="pd" role="dialog" aria-modal="true" aria-labelledby="pd-title" onClick={onClose}>
@@ -188,10 +209,65 @@ export default function WorkModal({ work, list = [], onNavigate, onClose }) {
           </section>
         )}
 
+        {levels.length > 0 && (
+          <section className="pd__section">
+            <h4 className="pd__h mono">{work.levelsTitle || 'Level design — first draft to final'}</h4>
+            <div className="lvls">
+              {levels.map((lv, li) => {
+                const start = levels.slice(0, li).reduce((n, l) => n + l.images.length, 0);
+                return (
+                  <div className="lvl" key={lv.label}>
+                    <h5 className="lvl__title">{lv.label}</h5>
+                    <div className="lvl__row" style={{ '--n': lv.images.length }}>
+                      {lv.images.map((src, k) => (
+                        <figure className="lvl__shot" key={src}>
+                          <button onClick={() => setZoom(start + k)} aria-label={`Enlarge ${lv.label} — ${lv.captions?.[k] || k + 1}`}>
+                            <img src={src} alt={`${lv.label} — ${lv.captions?.[k] || ''}`} loading="lazy" />
+                          </button>
+                          {lv.captions?.[k] && <figcaption className="mono">{lv.captions[k]}</figcaption>}
+                        </figure>
+                      ))}
+                    </div>
+                    {lv.tracks?.length > 0 && (
+                      <div className="lvl__tracks">
+                        {lv.tracks.map((tr) => <AudioClip key={tr.src} {...tr} />)}
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          </section>
+        )}
+
+        {work.sounds?.length > 0 && (
+          <section className="pd__section">
+            <h4 className="pd__h mono">{work.soundsTitle || 'Sound design — characters & assets'}</h4>
+            <div className="snds">
+              {work.sounds.map((g) => (
+                <div className={`snd ${g.image ? '' : 'snd--noimg'}`} key={g.label}>
+                  {g.image && (
+                    <div className="snd__img">
+                      <img src={g.image} alt={g.label} loading="lazy" />
+                    </div>
+                  )}
+                  <div className="snd__body">
+                    <h5 className="lvl__title">{g.label}</h5>
+                    {g.note && <p className="snd__note">{g.note}</p>}
+                    <div className="snd__clips">
+                      {g.tracks.map((tr) => <AudioClip key={tr.src} compact {...tr} />)}
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </section>
+        )}
+
         {(work.galleryGroups || []).filter((g) => g.images.length).map((g, gi) => (
           <section className="pd__section" key={`${work.id}-${gi}`}>
             <h4 className="pd__h mono">{g.label || 'Process & visuals'}</h4>
-            <JustifiedGallery images={g.images} max={g.max} alt={work.title} onOpen={(i) => setZoom(g.start + i)} />
+            <JustifiedGallery images={g.images} max={g.max} alt={work.title} onOpen={(i) => setZoom(levelShots.length + g.start + i)} />
           </section>
         ))}
 
