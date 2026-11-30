@@ -481,6 +481,18 @@ export const works = [
     desc: 'A personal logo with business cards and stationery.',
     tags: ['Logo', 'Identity'] },
 
+  { id: 'coverart-design', cat: '2d', title: 'Coverart Design', meta: 'Freelance · Single & album covers',
+    tagline: 'Working with indie artists to produce cover art and visualisers for music albums or singles',
+    role: 'Freelance cover art designer',
+    brief: [
+      'Freelance cover art for independent musicians — each cover is built around the mood of one track, mixing hand-drawn illustration, photo collage and glitchy, sticker-like type.',
+      'Releases include 被遗弃 by Yung Glide & Mikey-18 and 贝壳 by Yung Glide, both published on NetEase Music. Several covers were extended into animated visualisers (see Music Visualisers in Video).',
+    ],
+    links: [{ label: 'More covers on ArtStation', href: 'https://www.artstation.com/brandon93/albums/9626108' }],
+    gallery: [{ label: 'Vinyl mockups', n: 8, max: 4 }],
+    desc: 'Cover art for indie singles and albums.',
+    tags: ['Cover art', 'Illustration', 'Freelance'] },
+
   // ── Sound
   { id: 'earcons', cat: 'sound', title: 'Application Earcons', meta: 'UI sound · Cooking app',
     tagline: 'C.H.E.F — Cook At Home, Eat The Food',
