@@ -286,6 +286,7 @@ export default function WorkModal({ work, list = [], onNavigate, onClose }) {
             </button>
           ) : <span />}
         </footer>
+        <p className="pd__copy mono">© {new Date().getFullYear()} Taishang Sun. All rights reserved.</p>
       </div>
 
       {zoom !== null && (

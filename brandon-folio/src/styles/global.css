@@ -779,11 +779,15 @@ ul { padding: 0; list-style: none; }
 .link-card:hover .link-card__arrow { transform: translate(4px, -4px) rotate(45deg); }
 
 .footer {
-  display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap;
+  /* three equal-width zones, so the middle text sits exactly in the centre */
+  display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 16px;
   padding-top: 22px; padding-bottom: calc(22px + env(safe-area-inset-bottom));
   background: linear-gradient(rgba(242, 239, 232, 0.15), rgba(242, 239, 232, 0.15)) top center / calc(100% - var(--gutter) * 2) 1px no-repeat;
   font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.08em; opacity: 0.75;
 }
+.footer > :first-child { justify-self: start; }
+.footer__mid { justify-self: center; text-align: center; }
+.footer > :last-child { justify-self: end; }
 .footer a:hover { color: var(--lime); }
 
 /* ==========================================================
@@ -1225,7 +1229,8 @@ ul { padding: 0; list-style: none; }
   .contact__title { font-size: clamp(2.4rem, 12.5vw, 4.5rem); }
   .contact__mail-actions { width: 100%; }
   .contact__mail-actions .btn { flex: 1 1 0; }
-  .footer { flex-direction: column; gap: 6px; }
+  .footer { grid-template-columns: 1fr; justify-items: center; text-align: center; gap: 6px; }
+  .footer > :first-child, .footer > :last-child { justify-self: center; }
   .footer__mid { display: none; }
 }
 
@@ -1457,3 +1462,5 @@ ul { padding: 0; list-style: none; }
 .achip.is-on { background: var(--pink); }
 .achip audio { display: none; }
 @media (max-width: 900px) { .snds { grid-template-columns: 1fr; } }
+
+.pd__copy { margin: clamp(24px, 3vw, 40px) 0 0; text-align: center; font-size: 0.72rem; letter-spacing: 0.06em; opacity: 0.5; }

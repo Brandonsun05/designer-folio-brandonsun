@@ -65,7 +65,8 @@ export default function Contact() {
       </div>
 
       <footer className="container footer mono">
-        <span>© {new Date().getFullYear()} {profile.name}</span>
+        {/* year updates by itself every January */}
+        <span>© {new Date().getFullYear()} Taishang Sun. All rights reserved.</span>
         <span className="footer__mid">Designed &amp; built with React + Vite</span>
         <a href="#top">Back to top ↑</a>
       </footer>
