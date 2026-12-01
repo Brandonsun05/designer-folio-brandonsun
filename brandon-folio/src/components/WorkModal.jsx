@@ -3,6 +3,7 @@ import { catLabel, profile } from '../data.js';
 import SplinePlayer from './SplinePlayer.jsx';
 import JustifiedGallery from './JustifiedGallery.jsx';
 import AudioClip from './AudioClip.jsx';
+import Object3D from './Object3D.jsx';
 
 // YouTube "facade": shows the thumbnail + play button, and only loads the
 // real player when clicked. Keeps the page fast with several videos.
@@ -134,7 +135,12 @@ export default function WorkModal({ work, list = [], onNavigate, onClose }) {
           <p className="pd__meta mono">{work.meta}</p>
         </header>
 
-        {sideBySide ? (
+        {work.object3d ? (
+          // 2D projects: an interactive 3D object instead of a flat image
+          <div className="pd__hero pd__hero--o3">
+            <Object3D key={work.id} object={work.object3d} title={work.title} />
+          </div>
+        ) : sideBySide ? (
           <div className="pd__hero-grid">
             {work.videos.map((v) => (
               <div className="pd__hero" key={v.yt}>

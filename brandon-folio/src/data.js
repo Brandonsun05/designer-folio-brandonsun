@@ -473,6 +473,8 @@ export const works = [
 
   // ── 2D
   { id: 'sko', cat: '2d', title: 'SKO Publication', meta: 'Publication design',
+    // top of the page: a flipbook (null = plain black inside cover)
+    object3d: { type: 'book', pages: [media('projects/sko/04.jpg'), null, media('projects/sko/05.jpg'), media('projects/sko/06.jpg'), media('projects/sko/07.jpg'), media('projects/sko/08.jpg'), media('projects/sko/09.jpg'), media('projects/sko/10.jpg'), media('projects/sko/11.jpg'), media('projects/sko/12.jpg')] },
     tagline: 'Publication inspired by videogame UI/UX',
     role: 'Layout, graphic & 3D design',
     tools: ['InDesign', 'Illustrator', 'Blender'],
@@ -488,6 +490,8 @@ export const works = [
     tags: ['Editorial', 'Layout', '3D type'] },
 
   { id: 'lyka', cat: '2d', title: 'Lyka Campaign', meta: 'Advertising campaign',
+    // top of the page: double-sided street lightbox (flat posters cut from the mockups)
+    object3d: { type: 'poster', posters: [media('projects/lyka/flat/01.jpg'), media('projects/lyka/flat/02.jpg'), media('projects/lyka/flat/03.jpg')] },
     tagline: 'We know the secret to long-living dogs',
     role: 'Concept & poster design',
     tools: ['Illustrator'],
@@ -500,6 +504,8 @@ export const works = [
     tags: ['Campaign', 'OOH'] },
 
   { id: 'logo-identity', cat: '2d', title: 'Logo & Identity', meta: 'Personal identity · Stationery',
+    // top of the page: the business card, front and back
+    object3d: { type: 'card', front: media('projects/logo-identity/06.jpg'), back: media('projects/logo-identity/07.jpg') },
     role: 'Logo & identity design',
     tools: ['Illustrator'],
     brief: [
@@ -515,6 +521,8 @@ export const works = [
     tags: ['Logo', 'Identity'] },
 
   { id: 'coverart-design', cat: '2d', title: 'Coverart Design', meta: 'Freelance · Single & album covers',
+    // top of the page: vinyl sleeves (flat covers cut from the mockups)
+    object3d: { type: 'vinyl', covers: [media('projects/coverart-design/flat/01.jpg'), media('projects/coverart-design/flat/02.jpg'), media('projects/coverart-design/flat/03.jpg'), media('projects/coverart-design/flat/04.jpg'), media('projects/coverart-design/flat/05.jpg'), media('projects/coverart-design/flat/06.jpg'), media('projects/coverart-design/flat/07.jpg'), media('projects/coverart-design/flat/08.jpg')] },
     tagline: 'Working with indie artists to produce cover art and visualisers for music albums or singles',
     role: 'Freelance cover art designer',
     brief: [

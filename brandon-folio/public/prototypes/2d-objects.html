@@ -1,0 +1,592 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Prototype — 2D works as 3D objects</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@600;800;900&family=Space+Grotesk:wght@400;500&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --ink: #0b0a10; --ink-2: #16141f; --paper: #f2efe8; --pink: #ff3ea5; --lime: #c8ff2e; --violet: #7c5cff;
+    --f-display: 'Unbounded', 'Arial Black', sans-serif; --f-body: 'Space Grotesk', Arial, sans-serif; --f-mono: 'JetBrains Mono', monospace;
+    --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--ink); color: var(--paper); font-family: var(--f-body); -webkit-font-smoothing: antialiased; }
+  .wrap { max-width: 1500px; margin: 0 auto; padding: clamp(24px, 4vw, 64px) clamp(18px, 4vw, 64px) 80px; }
+  .mono { font-family: var(--f-mono); }
+  .kicker { font-family: var(--f-mono); font-size: 0.78rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--lime); margin: 0 0 10px; }
+  h1 { font-family: var(--f-display); font-weight: 900; text-transform: uppercase; font-size: clamp(2rem, 5vw, 4.6rem); line-height: 0.95; margin: 0; }
+  h1 em { font-style: normal; color: var(--pink); }
+  .lead { max-width: 60ch; opacity: 0.75; margin: 14px 0 0; }
+  section.demo { margin-top: clamp(48px, 6vw, 90px); }
+  .demo__head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 10px 24px; margin-bottom: 18px; }
+  .demo__title { font-family: var(--f-display); font-weight: 800; text-transform: uppercase; font-size: clamp(1.3rem, 2.2vw, 2rem); margin: 0; }
+  .demo__hint { font-family: var(--f-mono); font-size: 0.75rem; letter-spacing: 0.08em; text-transform: uppercase; opacity: 0.6; }
+  .stage {
+    position: relative; border-radius: 28px; overflow: hidden;
+    background: radial-gradient(120% 90% at 50% 30%, #25203a 0%, #120f1c 55%, #08070c 100%);
+    border: 1px solid rgba(242, 239, 232, 0.1);
+    display: grid; place-items: center; padding: clamp(40px, 6vw, 90px) 12px clamp(80px, 8vw, 110px);
+    user-select: none; -webkit-user-select: none;
+  }
+  .stage::after { /* soft floor glow */
+    content: ''; position: absolute; left: 15%; right: 15%; bottom: 6%; height: 18%;
+    background: radial-gradient(50% 50% at 50% 50%, rgba(124, 92, 255, 0.28), transparent 70%); filter: blur(10px); pointer-events: none;
+  }
+
+  /* ───────────────────────── BOOK ───────────────────────── */
+  .book-scene { --w: min(40vw, 520px); --h: calc(var(--w) / 1.419); perspective: 2600px; width: calc(var(--w) * 2); height: var(--h); position: relative; z-index: 1; }
+  .book {
+    position: absolute; inset: 0; transform-style: preserve-3d;
+    transform: translateX(var(--shift, 0px)) rotateX(var(--rx, 14deg)) rotateY(var(--ry, 0deg));
+    transition: transform 0.9s var(--ease);
+  }
+  .book.is-dragging { transition: none; }
+  /* the stack under the pages (gives the book some thickness) */
+  .book__block { position: absolute; top: 0; height: 100%; width: 50%; transform: translateZ(-14px); background: #d9d4c8; border-radius: 3px; box-shadow: 0 30px 60px rgba(0,0,0,0.55), 0 0 0 1px rgba(0,0,0,0.25); transition: opacity 0.4s; }
+  .book__block--l { left: 0; }
+  .book__block--r { left: 50%; }
+  .leaf {
+    position: absolute; top: 0; left: 50%; width: 50%; height: 100%;
+    transform-origin: left center; transform-style: preserve-3d;
+    transform: rotateY(var(--a, 0deg)) translateZ(calc(var(--z, 0) * 1.2px));
+    transition: transform 0.95s var(--ease);
+    cursor: grab;
+  }
+  .book.is-dragging .leaf.is-active { transition: none; }
+  .face {
+    position: absolute; inset: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden;
+    background-size: cover; background-position: center; background-color: #111;
+    overflow: hidden;
+  }
+  .face--front { border-radius: 0 4px 4px 0; }
+  .face--back { transform: rotateY(180deg); border-radius: 4px 0 0 4px; }
+  .face::after { /* page shading: darker toward the spine, plus a moving sheen while turning */
+    content: ''; position: absolute; inset: 0; pointer-events: none;
+    background: linear-gradient(90deg, rgba(0,0,0,var(--spine, 0.28)) 0%, rgba(0,0,0,0) 12%, rgba(255,255,255,var(--sheen, 0)) 60%, rgba(0,0,0,0) 100%);
+  }
+  .face--back::after { background: linear-gradient(270deg, rgba(0,0,0,var(--spine, 0.28)) 0%, rgba(0,0,0,0) 12%, rgba(255,255,255,var(--sheen, 0)) 60%, rgba(0,0,0,0) 100%); }
+  .face--black { background: #000 !important; }
+  .face--blank { background: #0b0a10 !important; color: #c8ff2e !important; display: grid; place-items: center; font-family: var(--f-mono); font-size: 0.75rem; letter-spacing: 0.14em; text-transform: uppercase; }
+  .book__hit { position: absolute; top: 0; height: 100%; width: 50%; z-index: 999; cursor: pointer; transform: translateZ(40px); }
+  .book__hit--l { left: 0; } .book__hit--r { left: 50%; }
+
+  .controls { position: absolute; left: 0; right: 0; bottom: clamp(18px, 2.4vw, 30px); display: flex; align-items: center; justify-content: center; gap: 14px; z-index: 5; }
+  .btn {
+    display: inline-flex; align-items: center; gap: 8px; height: 44px; padding: 0 18px; border-radius: 999px;
+    border: 1.5px solid rgba(242, 239, 232, 0.45); background: rgba(11, 10, 16, 0.5); color: var(--paper);
+    font-family: var(--f-mono); font-size: 0.78rem; letter-spacing: 0.1em; text-transform: uppercase; cursor: pointer;
+    backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); transition: background 0.2s, color 0.2s, border-color 0.2s;
+  }
+  .btn:hover { background: var(--lime); color: var(--ink); border-color: var(--lime); }
+  .btn:disabled { opacity: 0.35; pointer-events: none; }
+  .count { font-family: var(--f-mono); font-size: 0.8rem; letter-spacing: 0.1em; min-width: 9ch; text-align: center; }
+  .thumbs { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin-top: 16px; }
+  .thumb { width: 76px; aspect-ratio: 1.419; border-radius: 6px; border: 2px solid transparent; background-size: cover; background-position: center; cursor: pointer; opacity: 0.55; transition: opacity 0.2s, border-color 0.2s, transform 0.2s var(--ease); }
+  .thumb:hover { opacity: 1; transform: translateY(-2px); }
+  .thumb.is-on { opacity: 1; border-color: var(--lime); }
+
+  /* ───────────────────────── CARD ───────────────────────── */
+  .card-scene { perspective: 1400px; z-index: 1; position: relative; }
+  .card3d {
+    --cw: min(70vw, 560px); width: var(--cw); aspect-ratio: 1.63; position: relative; transform-style: preserve-3d;
+    transform: rotateX(var(--tx, 0deg)) rotateY(calc(var(--ty, 0deg) + var(--flip, 0deg)));
+    transition: transform 0.9s var(--ease); cursor: pointer;
+  }
+  .card3d.is-tilting { transition: transform 0.12s linear; }
+  .card3d__face {
+    position: absolute; inset: 0; border-radius: 16px; overflow: hidden; backface-visibility: hidden; -webkit-backface-visibility: hidden;
+    background: #fff center / cover no-repeat; box-shadow: 0 30px 60px rgba(0,0,0,0.5), 0 0 0 1px rgba(0,0,0,0.08);
+  }
+  .card3d__face--front { transform: translateZ(1.5px); }
+  .card3d__face--back { transform: rotateY(180deg) translateZ(1.5px); }
+  .card3d__edge { position: absolute; inset: 0; border-radius: 16px; background: #cfcac0; } /* card thickness, between the two faces */
+  .glare { position: absolute; inset: 0; pointer-events: none; background: radial-gradient(60% 60% at var(--gx, 50%) var(--gy, 30%), rgba(255,255,255,0.45), rgba(255,255,255,0) 60%); mix-blend-mode: soft-light; opacity: var(--go, 0); transition: opacity 0.3s; }
+
+  /* ───────────────────────── VINYL ───────────────────────── */
+  .vinyl-scene { --s: min(34vw, 430px); perspective: 1800px; width: calc(var(--s) * 1.62); height: var(--s); position: relative; z-index: 1; }
+  .vinyl {
+    position: absolute; left: 0; top: 0; width: var(--s); height: var(--s); transform-style: preserve-3d;
+    transform: translateX(var(--vx, calc(var(--s) * 0.31))) rotateX(var(--tx, 6deg)) rotateY(var(--ty, -8deg));
+    transition: transform 0.9s var(--ease);
+  }
+  .vinyl.is-tilting { transition: transform 0.15s linear; }
+  .vinyl.is-out { --vx: 0px; }
+  .sleeve {
+    position: absolute; inset: 0; border-radius: 4px; background: #222 center / cover no-repeat; transform: translateZ(2px);
+    box-shadow: 0 30px 60px rgba(0,0,0,0.55), inset 0 0 0 1px rgba(255,255,255,0.06); cursor: pointer;
+    transition: opacity 0.35s ease, transform 0.6s var(--ease);
+  }
+  .sleeve::after { /* paper sheen */
+    content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+    background: linear-gradient(115deg, rgba(255,255,255,0.18) 0%, rgba(255,255,255,0) 35%, rgba(0,0,0,0) 70%, rgba(0,0,0,0.2) 100%);
+  }
+  .sleeve.is-swapping { opacity: 0; transform: translateZ(2px) translateY(14px) rotateZ(-2deg); }
+  .record {
+    position: absolute; top: 3%; left: 3%; width: 94%; height: 94%; border-radius: 50%;
+    transform: translateZ(-2px) translateX(var(--rx, 14%));
+    transition: transform 1.1s var(--ease);
+  }
+  .vinyl.is-out .record { --rx: 62%; }
+  .record__disc {
+    position: absolute; inset: 0; border-radius: 50%;
+    background:
+      radial-gradient(circle at 50% 50%, transparent 0 31%, rgba(255,255,255,0.05) 31.5%, transparent 32%),
+      repeating-radial-gradient(circle at 50% 50%, #0d0d0f 0 1.2px, #18181c 1.6px 2.6px),
+      #111;
+    box-shadow: 0 20px 40px rgba(0,0,0,0.55);
+    animation: spin 2.2s linear infinite; animation-play-state: paused;
+  }
+  .vinyl.is-out .record__disc { animation-play-state: running; }
+  .record__disc::before { /* light streak across the grooves */
+    content: ''; position: absolute; inset: 0; border-radius: 50%;
+    background: conic-gradient(from 20deg, rgba(255,255,255,0) 0deg, rgba(255,255,255,0.14) 25deg, rgba(255,255,255,0) 55deg, rgba(255,255,255,0) 200deg, rgba(255,255,255,0.1) 225deg, rgba(255,255,255,0) 255deg);
+  }
+  .record__label { position: absolute; left: 34%; top: 34%; width: 32%; height: 32%; border-radius: 50%; background: #333 center / cover no-repeat; box-shadow: 0 0 0 3px #0d0d0f; }
+  .record__label::after { content: ''; position: absolute; left: 46%; top: 46%; width: 8%; height: 8%; border-radius: 50%; background: #e9e4d8; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .crate { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin-top: 16px; }
+  .crate button { width: 70px; aspect-ratio: 1; border-radius: 6px; border: 2px solid transparent; background: center / cover no-repeat; cursor: pointer; opacity: 0.55; transition: opacity 0.2s, border-color 0.2s, transform 0.2s var(--ease); }
+  .crate button:hover { opacity: 1; transform: translateY(-3px); }
+  .crate button.is-on { opacity: 1; border-color: var(--lime); }
+  @media (max-width: 720px) { .vinyl-scene { --s: 52vw; } .crate button { width: 52px; } }
+
+  /* ───────────────────────── LIGHTBOX (Lyka) ───────────────────────── */
+  .lb-scene { --w: min(26vw, 320px); --h: calc(var(--w) * 1.4); --d: calc(var(--w) * 0.11); --pw: calc(var(--w) * 0.4); --ph: calc(var(--h) * 0.42); --pd: calc(var(--d) * 0.7);
+    perspective: 1700px; width: calc(var(--w) * 2.4); height: calc(var(--h) + var(--ph) * 0.9); position: relative; z-index: 1; cursor: grab; touch-action: pan-y; }
+  .lb-scene:active { cursor: grabbing; }
+  .lb { position: absolute; left: 50%; top: 0; width: 0; height: 100%; transform-style: preserve-3d; transform: rotateX(var(--lrx, -4deg)) rotateY(var(--lry, -24deg)); }
+  .lb-box { position: absolute; transform-style: preserve-3d; }
+  .lb-box .f { position: absolute; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+  /* poster frame */
+  .lb-frame { left: calc(var(--w) / -2); top: 0; width: var(--w); height: var(--h); }
+  .lb-frame .front, .lb-frame .back { width: var(--w); height: var(--h); background: #242427; padding: calc(var(--w) * 0.035); box-shadow: inset 0 0 0 1px rgba(255,255,255,0.05); }
+  .lb-frame .front { transform: translateZ(calc(var(--d) / 2)); }
+  .lb-frame .back { transform: rotateY(180deg) translateZ(calc(var(--d) / 2)); }
+  .lb-frame .side { width: var(--d); height: var(--h); left: calc((var(--w) - var(--d)) / 2); background: linear-gradient(90deg, #2b2b2f, #1a1a1d); }
+  .lb-frame .side.l { transform: rotateY(-90deg) translateZ(calc(var(--w) / 2)); }
+  .lb-frame .side.r { transform: rotateY(90deg) translateZ(calc(var(--w) / 2)); }
+  .lb-frame .cap { width: var(--w); height: var(--d); top: calc((var(--h) - var(--d)) / 2); background: #2f2f33; }
+  .lb-frame .cap.t { transform: rotateX(90deg) translateZ(calc(var(--h) / 2)); }
+  .lb-frame .cap.b { transform: rotateX(-90deg) translateZ(calc(var(--h) / 2)); background: #161618; }
+  .poster { width: 100%; height: 100%; background: #fff center / cover no-repeat; position: relative; overflow: hidden; transition: filter 0.6s ease; }
+  .poster::after { /* backlit glow + glass reflection */
+    content: ''; position: absolute; inset: 0; pointer-events: none;
+    background: radial-gradient(120% 80% at 50% 45%, rgba(255,255,255,0.18), rgba(255,255,255,0) 60%), linear-gradient(115deg, rgba(255,255,255,0) 30%, rgba(255,255,255,0.22) 42%, rgba(255,255,255,0) 52%);
+  }
+  .poster.flicker { animation: flicker 0.7s steps(1) 1; }
+  @keyframes flicker { 0% { filter: brightness(0.35); } 15% { filter: brightness(1.15); } 25% { filter: brightness(0.5); } 40% { filter: brightness(1.1); } 100% { filter: brightness(1); } }
+  /* post */
+  .lb-post { left: calc(var(--pw) / -2); top: var(--h); width: var(--pw); height: var(--ph); }
+  .lb-post .front, .lb-post .back { width: var(--pw); height: var(--ph); background: linear-gradient(180deg, #1c1c1f, #2a2a2e); }
+  .lb-post .front { transform: translateZ(calc(var(--pd) / 2)); }
+  .lb-post .back { transform: rotateY(180deg) translateZ(calc(var(--pd) / 2)); }
+  .lb-post .side { width: var(--pd); height: var(--ph); left: calc((var(--pw) - var(--pd)) / 2); background: #151517; }
+  .lb-post .side.l { transform: rotateY(-90deg) translateZ(calc(var(--pw) / 2)); }
+  .lb-post .side.r { transform: rotateY(90deg) translateZ(calc(var(--pw) / 2)); }
+  .lb-glow { position: absolute; left: calc(50% - var(--w) * 0.9); top: calc(var(--h) * 0.05); width: calc(var(--w) * 1.8); height: var(--h); background: radial-gradient(closest-side, rgba(255,255,255,0.12), transparent); filter: blur(20px); pointer-events: none; } /* light spill behind the poster (static, so it never shows edge-on) */
+  .lb-floor { position: absolute; left: calc(var(--w) * -0.8); top: calc(var(--h) + var(--ph) - var(--w) * 0.4); width: calc(var(--w) * 1.6); height: calc(var(--w) * 0.8); border-radius: 50%; background: radial-gradient(closest-side, rgba(0,0,0,0.6), transparent); transform: rotateX(90deg); pointer-events: none; }
+  @media (max-width: 720px) { .lb-scene { --w: 40vw; } }
+
+  .note { margin-top: 56px; padding: 18px 20px; border: 1px dashed rgba(242,239,232,0.25); border-radius: 16px; font-size: 0.95rem; opacity: 0.8; max-width: 80ch; }
+  .note b { color: var(--lime); font-weight: 500; }
+
+  @media (max-width: 720px) {
+    .book-scene { --w: 44vw; }
+    .thumb { width: 54px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .book, .leaf, .card3d { transition-duration: 0.01s; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <p class="kicker">Prototype · not on the live site yet</p>
+  <h1>2D works as <em>3D objects</em></h1>
+  <p class="lead">A test of how the 2D projects could feel in the portfolio: a publication you can actually page through, and a business card you can pick up and flip.</p>
+
+  <!-- BOOK -->
+  <section class="demo">
+    <div class="demo__head">
+      <h2 class="demo__title">SKO Publication — flipbook</h2>
+      <span class="demo__hint">Click a page · drag to turn · ← → keys · move mouse to tilt</span>
+    </div>
+    <div class="stage" id="bookStage">
+      <div class="book-scene" id="bookScene">
+        <div class="book" id="book">
+          <div class="book__block book__block--l" id="blockL"></div>
+          <div class="book__block book__block--r" id="blockR"></div>
+          <!-- leaves are added by script -->
+          <div class="book__hit book__hit--l" id="hitL" aria-label="Previous page"></div>
+          <div class="book__hit book__hit--r" id="hitR" aria-label="Next page"></div>
+        </div>
+      </div>
+      <div class="controls">
+        <button class="btn" id="prev">← Prev</button>
+        <span class="count" id="count">Cover</span>
+        <button class="btn" id="next">Next →</button>
+      </div>
+    </div>
+    <div class="thumbs" id="thumbs"></div>
+  </section>
+
+  <!-- CARD -->
+  <section class="demo">
+    <div class="demo__head">
+      <h2 class="demo__title">Logo &amp; Identity — business card</h2>
+      <span class="demo__hint">Move over it to tilt · click to flip</span>
+    </div>
+    <div class="stage" id="cardStage">
+      <div class="card-scene">
+        <div class="card3d" id="card" role="button" tabindex="0" aria-label="Business card — click to flip">
+          <div class="card3d__edge"></div>
+          <div class="card3d__face card3d__face--front" style="background-image:url(../media/projects/logo-identity/06.jpg)"><div class="glare"></div></div>
+          <div class="card3d__face card3d__face--back" style="background-image:url(../media/projects/logo-identity/07.jpg)"><div class="glare"></div></div>
+        </div>
+      </div>
+      <div class="controls">
+        <button class="btn" id="flipCard">Flip card ⟲</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- VINYL -->
+  <section class="demo">
+    <div class="demo__head">
+      <h2 class="demo__title">Coverart Design — vinyl</h2>
+      <span class="demo__hint">Hover or click the sleeve to pull the record out · pick a cover below · ← → to browse</span>
+    </div>
+    <div class="stage" id="vinylStage">
+      <div class="vinyl-scene">
+        <div class="vinyl" id="vinyl">
+          <div class="record"><div class="record__disc"><div class="record__label" id="vLabel"></div></div></div>
+          <div class="sleeve" id="sleeve" role="button" tabindex="0" aria-label="Pull the record out"></div>
+        </div>
+      </div>
+      <div class="controls">
+        <button class="btn" id="vPrev">← Prev</button>
+        <span class="count" id="vCount">1 / 8</span>
+        <button class="btn" id="vNext">Next →</button>
+      </div>
+    </div>
+    <div class="crate" id="crate"></div>
+  </section>
+
+  <!-- LIGHTBOX -->
+  <section class="demo">
+    <div class="demo__head">
+      <h2 class="demo__title">Lyka Campaign — street poster</h2>
+      <span class="demo__hint">Drag to walk around it · Next lights up a new poster · it's double-sided</span>
+    </div>
+    <div class="stage" id="lbStage">
+      <div class="lb-scene" id="lbScene">
+        <div class="lb-glow"></div>
+        <div class="lb" id="lb">
+          <div class="lb-box lb-frame">
+            <div class="f front"><div class="poster" id="pFront"></div></div>
+            <div class="f back"><div class="poster" id="pBack"></div></div>
+            <div class="f side l"></div><div class="f side r"></div>
+            <div class="f cap t"></div><div class="f cap b"></div>
+          </div>
+          <div class="lb-box lb-post">
+            <div class="f front"></div><div class="f back"></div>
+            <div class="f side l"></div><div class="f side r"></div>
+          </div>
+          <div class="lb-floor"></div>
+        </div>
+      </div>
+      <div class="controls">
+        <button class="btn" id="lPrev">← Prev</button>
+        <span class="count" id="lCount">1 / 3</span>
+        <button class="btn" id="lNext">Next →</button>
+      </div>
+    </div>
+  </section>
+
+  <p class="note"><b>If you like it:</b> the flipbook would replace the "Spreads" gallery on the SKO page, and the card would sit at the top of Logo &amp; Identity, the vinyl player at the top of Coverart Design, and the street poster at the top of Lyka. The flat covers and posters were cut out of your mockups.</p>
+</div>
+
+<script>
+// ─────────────── SKO flipbook ───────────────
+// null = plain black page (inside of the front cover)
+const PAGES = ['04', null, '05','06','07','08','09','10','11','12'].map((n) => (n ? `../media/projects/sko/${n}.jpg` : null));
+const book = document.getElementById('book');
+const scene = document.getElementById('bookScene');
+const stage = document.getElementById('bookStage');
+
+// leaf i: front = page 2i, back = page 2i+1 (cover first, alone on the right)
+const leaves = [];
+for (let i = 0; i < Math.ceil(PAGES.length / 2); i++) {
+  const leaf = document.createElement('div');
+  leaf.className = 'leaf';
+  const f = document.createElement('div');
+  const frontSrc = PAGES[2 * i];
+  f.className = 'face face--front' + (frontSrc ? '' : ' face--black');
+  if (frontSrc) f.style.backgroundImage = `url(${frontSrc})`;
+  const b = document.createElement('div');
+  const backSrc = PAGES[2 * i + 1];
+  b.className = 'face face--back' + (backSrc ? '' : ' face--black');
+  if (backSrc) b.style.backgroundImage = `url(${backSrc})`;
+  leaf.append(f, b);
+  book.insertBefore(leaf, document.getElementById('hitL'));
+  leaves.push(leaf);
+}
+const N = leaves.length;
+let page = 0; // number of turned leaves (0 = closed on the cover, N = closed on the back)
+
+function pageW() { return scene.getBoundingClientRect().width / 2; }
+
+function layout(dragLeaf = -1, dragAngle = 0) {
+  leaves.forEach((leaf, i) => {
+    const turned = i < page;
+    let a = turned ? -180 : 0;
+    if (i === dragLeaf) a = dragAngle;
+    leaf.style.setProperty('--a', a + 'deg');
+    // stacking: unturned leaves — first on top; turned — last turned on top
+    const z = turned ? i : N - i;
+    leaf.style.zIndex = i === dragLeaf ? 500 : z;
+    leaf.style.setProperty('--z', N - i); // after the turn the leaf's z axis is reversed, so this also stacks turned pages correctly
+    // sheen while mid-turn
+    const mid = Math.sin((Math.abs(a) / 180) * Math.PI);
+    leaf.querySelectorAll('.face').forEach((el) => el.style.setProperty('--sheen', (mid * 0.18).toFixed(3)));
+    leaf.classList.toggle('is-active', i === dragLeaf);
+  });
+  // closed book sits centred on whichever side is showing
+  const w = pageW();
+  const shift = page === 0 ? -w / 2 : page === N ? w / 2 : 0;
+  book.style.setProperty('--shift', shift + 'px');
+  document.getElementById('blockL').style.opacity = page === 0 ? 0 : 1;
+  document.getElementById('blockR').style.opacity = page === N ? 0 : 1;
+  // ui
+  document.getElementById('prev').disabled = page === 0;
+  document.getElementById('next').disabled = page === N;
+  const left = page * 2 - 1, right = page * 2; // page indexes visible
+  let label;
+  if (page === 0) label = 'Cover';
+  else if (page === N) label = 'Back';
+  else label = `Spread ${page} / ${N - 1}`;
+  document.getElementById('count').textContent = label;
+  document.querySelectorAll('.thumb').forEach((t) => {
+    const k = Number(t.dataset.k);
+    const on = page === 0 ? k === 0 : page === N ? k === PAGES.length - 1 : k === left || k === right;
+    t.classList.toggle('is-on', on);
+  });
+}
+
+function go(p) { page = Math.max(0, Math.min(N, p)); layout(); }
+document.getElementById('next').onclick = () => go(page + 1);
+document.getElementById('prev').onclick = () => go(page - 1);
+document.getElementById('hitR').onclick = () => { if (!dragMoved) go(page + 1); };
+document.getElementById('hitL').onclick = () => { if (!dragMoved) go(page - 1); };
+// arrow keys drive whichever object is in the middle of the screen
+const inMiddle = (el) => { const r = el.getBoundingClientRect(); const m = window.innerHeight / 2; return r.top < m && r.bottom > m; };
+window.addEventListener('keydown', (e) => {
+  if (!inMiddle(stage)) return;
+  if (e.key === 'ArrowRight') go(page + 1);
+  if (e.key === 'ArrowLeft') go(page - 1);
+});
+
+// thumbnails
+const thumbs = document.getElementById('thumbs');
+PAGES.forEach((src, k) => {
+  if (!src) return; // no thumbnail for the black inside cover
+  const t = document.createElement('button');
+  t.dataset.k = k;
+  t.className = 'thumb';
+  t.style.backgroundImage = `url(${src})`;
+  t.setAttribute('aria-label', `Go to page ${k + 1}`);
+  t.onclick = () => go(k === 0 ? 0 : k === PAGES.length - 1 ? N : Math.ceil(k / 2));
+  thumbs.append(t);
+});
+
+// drag to turn: the page follows the pointer
+let drag = null, dragMoved = false;
+book.addEventListener('pointerdown', (e) => {
+  const r = scene.getBoundingClientRect();
+  const onRight = e.clientX > r.left + r.width / 2 + (parseFloat(book.style.getPropertyValue('--shift')) || 0);
+  const leaf = onRight ? page : page - 1;
+  if (leaf < 0 || leaf >= N) return;
+  drag = { x: e.clientX, leaf, onRight, w: pageW() };
+  dragMoved = false;
+});
+window.addEventListener('pointermove', (e) => {
+  if (!drag) return;
+  const dx = e.clientX - drag.x;
+  if (!dragMoved && Math.abs(dx) < 6) return;
+  dragMoved = true;
+  book.classList.add('is-dragging');
+  const t = Math.max(0, Math.min(1, (drag.onRight ? -dx : dx) / (drag.w * 1.4)));
+  const angle = drag.onRight ? -180 * t : -180 + 180 * t;
+  layout(drag.leaf, angle);
+  drag.t = t;
+});
+window.addEventListener('pointerup', () => {
+  if (!drag) return;
+  book.classList.remove('is-dragging');
+  if (dragMoved) {
+    const done = (drag.t || 0) > 0.35;
+    if (done) go(drag.onRight ? page + 1 : page - 1);
+    else layout();
+  }
+  drag = null;
+  setTimeout(() => (dragMoved = false), 0);
+});
+
+// gentle tilt with the mouse
+stage.addEventListener('pointermove', (e) => {
+  if (drag) return;
+  const r = stage.getBoundingClientRect();
+  const px = (e.clientX - r.left) / r.width - 0.5;
+  const py = (e.clientY - r.top) / r.height - 0.5;
+  book.style.setProperty('--ry', (px * 14).toFixed(2) + 'deg');
+  book.style.setProperty('--rx', (14 - py * 10).toFixed(2) + 'deg');
+});
+stage.addEventListener('pointerleave', () => {
+  book.style.setProperty('--ry', '0deg');
+  book.style.setProperty('--rx', '14deg');
+});
+window.addEventListener('resize', () => layout());
+layout();
+
+// ─────────────── Business card ───────────────
+const card = document.getElementById('card');
+const cardStage = document.getElementById('cardStage');
+let flipped = false;
+const flip = () => { flipped = !flipped; card.style.setProperty('--flip', flipped ? '180deg' : '0deg'); };
+card.addEventListener('click', flip);
+card.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); flip(); } });
+document.getElementById('flipCard').onclick = flip;
+cardStage.addEventListener('pointermove', (e) => {
+  const r = card.getBoundingClientRect();
+  const px = (e.clientX - r.left) / r.width - 0.5;
+  const py = (e.clientY - r.top) / r.height - 0.5;
+  card.classList.add('is-tilting');
+  card.style.setProperty('--ty', (px * 22).toFixed(2) + 'deg');
+  card.style.setProperty('--tx', (-py * 18).toFixed(2) + 'deg');
+  card.querySelectorAll('.glare').forEach((g) => {
+    g.style.setProperty('--gx', ((px + 0.5) * 100).toFixed(1) + '%');
+    g.style.setProperty('--gy', ((py + 0.5) * 100).toFixed(1) + '%');
+    g.style.setProperty('--go', 1);
+  });
+});
+cardStage.addEventListener('pointerleave', () => {
+  card.classList.remove('is-tilting');
+  card.style.setProperty('--ty', '0deg');
+  card.style.setProperty('--tx', '0deg');
+  card.querySelectorAll('.glare').forEach((g) => g.style.setProperty('--go', 0));
+});
+// the flip itself should animate smoothly even while tilting
+card.addEventListener('click', () => { card.classList.remove('is-tilting'); });
+
+// ─────────────── Vinyl ───────────────
+const COVERS = ['01','02','03','04','05','06','07','08'].map((n) => `../media/projects/coverart-design/flat/${n}.jpg`);
+const vinyl = document.getElementById('vinyl');
+const sleeve = document.getElementById('sleeve');
+const vLabel = document.getElementById('vLabel');
+const vStage = document.getElementById('vinylStage');
+const crate = document.getElementById('crate');
+let vi = 0, pinned = false;
+
+function showCover(k, animate = true) {
+  vi = (k + COVERS.length) % COVERS.length;
+  const apply = () => {
+    sleeve.style.backgroundImage = `url(${COVERS[vi]})`;
+    vLabel.style.backgroundImage = `url(${COVERS[vi]})`;
+    sleeve.classList.remove('is-swapping');
+  };
+  if (animate) {
+    vinyl.classList.remove('is-out'); // record slides back in, then the sleeve changes
+    sleeve.classList.add('is-swapping');
+    setTimeout(() => { apply(); if (pinned) setTimeout(() => vinyl.classList.add('is-out'), 250); }, 380);
+  } else apply();
+  document.getElementById('vCount').textContent = `${vi + 1} / ${COVERS.length}`;
+  crate.querySelectorAll('button').forEach((b, j) => b.classList.toggle('is-on', j === vi));
+}
+COVERS.forEach((src, j) => {
+  const b = document.createElement('button');
+  b.style.backgroundImage = `url(${src})`;
+  b.setAttribute('aria-label', `Cover ${j + 1}`);
+  b.onclick = () => showCover(j);
+  crate.append(b);
+});
+document.getElementById('vPrev').onclick = () => showCover(vi - 1);
+document.getElementById('vNext').onclick = () => showCover(vi + 1);
+// click pins the record out (even if hovering already slid it out); click again puts it back
+const toggleOut = () => { pinned = !pinned; vinyl.classList.toggle('is-out', pinned); };
+sleeve.addEventListener('click', toggleOut);
+sleeve.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggleOut(); } });
+sleeve.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') vinyl.classList.add('is-out'); });
+vStage.addEventListener('pointerleave', () => { if (!pinned) vinyl.classList.remove('is-out'); });
+vStage.addEventListener('pointermove', (e) => {
+  const r = vStage.getBoundingClientRect();
+  const px = (e.clientX - r.left) / r.width - 0.5;
+  const py = (e.clientY - r.top) / r.height - 0.5;
+  vinyl.classList.add('is-tilting');
+  vinyl.style.setProperty('--ty', (-8 + px * 18).toFixed(2) + 'deg');
+  vinyl.style.setProperty('--tx', (6 - py * 12).toFixed(2) + 'deg');
+  clearTimeout(vinyl._t);
+  vinyl._t = setTimeout(() => vinyl.classList.remove('is-tilting'), 160);
+});
+vStage.addEventListener('pointerleave', () => {
+  vinyl.style.setProperty('--ty', '-8deg');
+  vinyl.style.setProperty('--tx', '6deg');
+});
+window.addEventListener('keydown', (e) => {
+  if (!inMiddle(vStage)) return;
+  if (e.key === 'ArrowRight') showCover(vi + 1);
+  if (e.key === 'ArrowLeft') showCover(vi - 1);
+});
+showCover(0, false);
+
+// ─────────────── Lyka lightbox ───────────────
+const POSTERS = ['01','02','03'].map((n) => `../media/projects/lyka/flat/${n}.jpg`);
+const lb = document.getElementById('lb');
+const lbScene = document.getElementById('lbScene');
+const pFront = document.getElementById('pFront');
+const pBack = document.getElementById('pBack');
+let li = 0;
+function showPoster(k) {
+  li = (k + POSTERS.length) % POSTERS.length;
+  pFront.style.backgroundImage = `url(${POSTERS[li]})`;
+  pBack.style.backgroundImage = `url(${POSTERS[(li + 1) % POSTERS.length]})`; // double-sided: the next poster on the back
+  [pFront, pBack].forEach((el) => { el.classList.remove('flicker'); void el.offsetWidth; el.classList.add('flicker'); });
+  document.getElementById('lCount').textContent = `${li + 1} / ${POSTERS.length}`;
+}
+document.getElementById('lPrev').onclick = () => showPoster(li - 1);
+document.getElementById('lNext').onclick = () => showPoster(li + 1);
+window.addEventListener('keydown', (e) => {
+  if (!inMiddle(document.getElementById('lbStage'))) return;
+  if (e.key === 'ArrowRight') showPoster(li + 1);
+  if (e.key === 'ArrowLeft') showPoster(li - 1);
+});
+// orbit: drag to turn it around; it keeps a little momentum, then sways gently by itself
+let ry = -24, rx = -4, vel = 0, lbDrag = null, lastT = performance.now();
+lbScene.addEventListener('pointerdown', (e) => { lbDrag = { x: e.clientX, y: e.clientY, ry, rx }; vel = 0; lbScene.setPointerCapture(e.pointerId); });
+lbScene.addEventListener('pointermove', (e) => {
+  if (!lbDrag) return;
+  const nry = lbDrag.ry + (e.clientX - lbDrag.x) * 0.45;
+  vel = nry - ry;
+  ry = nry;
+  rx = Math.max(-18, Math.min(10, lbDrag.rx - (e.clientY - lbDrag.y) * 0.15));
+});
+const endDrag = () => { lbDrag = null; };
+lbScene.addEventListener('pointerup', endDrag);
+lbScene.addEventListener('pointercancel', endDrag);
+(function spin(t) {
+  const dt = Math.min(0.05, (t - lastT) / 1000); lastT = t;
+  if (!lbDrag) {
+    ry += vel; vel *= 0.93; // momentum
+    if (Math.abs(vel) < 0.05) ry += Math.sin(t / 1600) * 0.06; // idle sway
+  }
+  lb.style.setProperty('--lry', ry.toFixed(2) + 'deg');
+  lb.style.setProperty('--lrx', rx.toFixed(2) + 'deg');
+  requestAnimationFrame(spin);
+})(lastT);
+showPoster(0);
+</script>
+</body>
+</html>
