@@ -1,14 +1,23 @@
 import { useEffect, useState } from 'react';
 import { profile, media } from '../data.js';
+import { scrollToSection } from '../routes.js';
 
+// Each link is also a shareable address (e.g. …/#/resume opens the site at Resume)
 const items = [
-  { href: '#selected', label: 'Selected Works' },
-  { href: '#about', label: 'About' },
-  { href: '#projects', label: 'Projects' },
-  { href: '#playground', label: 'Playground' },
-  { href: '#resume', label: 'Resume' },
-  { href: '#contact', label: 'Contact' },
+  { href: '#/selected', label: 'Selected Works' },
+  { href: '#/about', label: 'About' },
+  { href: '#/projects', label: 'Projects' },
+  { href: '#/playground', label: 'Playground' },
+  { href: '#/resume', label: 'Resume' },
+  { href: '#/contact', label: 'Contact' },
 ];
+// clicking the link you're already on still scrolls back to it
+const again = (e, href) => {
+  if (window.location.hash === href) {
+    e.preventDefault();
+    scrollToSection(href.slice(2));
+  }
+};
 
 export default function Nav() {
   const [scrolled, setScrolled] = useState(false);
@@ -46,14 +55,14 @@ export default function Nav() {
 
         <nav className="nav__links" aria-label="Main">
           {/* Contact is the lime button on the right, so it isn't repeated here */}
-          {items.filter((it) => it.href !== '#contact').map((it) => (
-            <a key={it.href} href={it.href} className="nav__link">
+          {items.filter((it) => it.href !== '#/contact').map((it) => (
+            <a key={it.href} href={it.href} className="nav__link" onClick={(e) => again(e, it.href)}>
               {it.label}
             </a>
           ))}
         </nav>
 
-        <a href="#contact" className="btn btn--lime nav__cta">
+        <a href="#/contact" className="btn btn--lime nav__cta" onClick={(e) => again(e, '#/contact')}>
           Contact <span aria-hidden="true">↗</span>
         </a>
 
@@ -79,7 +88,7 @@ export default function Nav() {
               key={it.href}
               href={it.href}
               className="menu__link"
-              onClick={close}
+              onClick={(e) => { close(); again(e, it.href); }}
               style={{ '--i': i }}
               tabIndex={open ? 0 : -1}
             >

@@ -164,7 +164,7 @@ export default function Hero() {
             <span className="dot" /> {profile.tagline} — {profile.location}
           </p>
           <div className="hero__actions">
-          <a href="#projects" className="btn btn--pink btn--lg">
+          <a href="#/projects" className="btn btn--pink btn--lg">
             View projects <span aria-hidden="true">↓</span>
           </a>
           <a href={profile.resumePdf} target="_blank" rel="noreferrer" className="btn btn--ghost btn--lg">

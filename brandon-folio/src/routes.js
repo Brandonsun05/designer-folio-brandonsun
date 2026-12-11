@@ -15,7 +15,17 @@ export function parseRoute(hash = window.location.hash) {
   return { cat: work ? work.cat : cat.id, work };
 }
 
-export const isShareLink = (hash = window.location.hash) => hash.startsWith('#/projects/');
+// Section links: #/selected, #/about, #/projects, #/playground, #/resume, #/contact
+export const SECTIONS = ['selected', 'about', 'projects', 'playground', 'resume', 'contact'];
+export function parseSection(hash = window.location.hash) {
+  const m = hash.match(/^#\/([a-z]+)\/?$/);
+  return m && SECTIONS.includes(m[1]) ? m[1] : null;
+}
+export function scrollToSection(id, instant = false) {
+  document.getElementById(id)?.scrollIntoView({ behavior: instant ? 'instant' : 'smooth', block: 'start' });
+}
+
+export const isShareLink = (hash = window.location.hash) => hash.startsWith('#/projects/') || Boolean(parseSection(hash));
 
 export const projectLink = (catId, workId) =>
   `${window.location.origin}${window.location.pathname}#/projects/${catId}${workId ? `/${workId}` : ''}`;

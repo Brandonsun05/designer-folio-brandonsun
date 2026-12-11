@@ -65,7 +65,7 @@ export default function SelectedWorks() {
         </div>
 
         <Reveal className="selected__more">
-          <a href="#projects" className="btn btn--lime btn--lg">
+          <a href="#/projects" className="btn btn--lime btn--lg">
             View all projects <span aria-hidden="true">↓</span>
           </a>
         </Reveal>
