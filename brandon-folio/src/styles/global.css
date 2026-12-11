@@ -1648,3 +1648,17 @@ ul { padding: 0; list-style: none; }
   .o3-hint { position: relative; z-index: 2; margin: 14px 0 0; font-family: var(--f-mono); font-size: 0.68rem; letter-spacing: 0.1em; text-transform: uppercase; opacity: 0.5; text-align: center; }
   .pd__hero--o3 { background: none; border: 0; box-shadow: none; overflow: visible; }
   .pd__hero--o3 .o3-stage { border-radius: calc(var(--radius) - 4px); border: 2px solid var(--ink); box-shadow: 6px 6px 0 var(--ink); }
+
+/* ── Copy-link buttons (category list + project page) */
+.plist__copy, .pd__link {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 7px 14px; border-radius: 999px; border: 1.5px solid currentColor; background: transparent; color: inherit;
+  font-size: 0.72rem; letter-spacing: 0.08em; text-transform: uppercase; cursor: pointer;
+  transition: background 0.2s, color 0.2s, border-color 0.2s;
+}
+.plist__copy:hover, .pd__link:hover { background: var(--lime); color: var(--ink); border-color: var(--lime); }
+.plist__copy.is-done, .pd__link.is-done { background: var(--lime); color: var(--ink); border-color: var(--lime); }
+.plist__copy { margin-left: auto; }
+.pd__link { margin-left: auto; }
+.pd__link + .pd__count { margin-left: 14px; }
+@media (max-width: 560px) { .plist__copy { margin-left: 0; } }

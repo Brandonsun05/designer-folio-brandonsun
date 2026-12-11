@@ -1,13 +1,19 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { works, catLabel, selectedWorks } from '../data.js';
 import Reveal from './Reveal.jsx';
 import WorkModal from './WorkModal.jsx';
+import { setProjectUrl } from '../routes.js';
 
 // The four projects to see first. Order and choice live in data.js → selectedWorks.
 const picks = selectedWorks.map((id) => works.find((w) => w.id === id)).filter(Boolean);
 
 export default function SelectedWorks() {
   const [open, setOpen] = useState(null);
+  const firstRun = useRef(true);
+  useEffect(() => {
+    if (firstRun.current) { firstRun.current = false; return; }
+    setProjectUrl(open);
+  }, [open]);
 
   return (
     <section className="section selected" id="selected">

@@ -1,7 +1,8 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { works, categories, catLabel } from '../data.js';
 import Reveal from './Reveal.jsx';
 import WorkModal from './WorkModal.jsx';
+import { parseRoute, setProjectUrl, projectLink, copyText } from '../routes.js';
 
 const byCat = Object.fromEntries(categories.map((c) => [c.id, works.filter((w) => w.cat === c.id)]));
 
@@ -26,6 +27,45 @@ export default function Projects() {
   const [active, setActive] = useState(categories[0].id);
   const [open, setOpen] = useState(null);
   const listRef = useRef(null);
+  const sectionRef = useRef(null);
+  const [copied, setCopied] = useState(false);
+  // once a category has been picked (or arrived at by link), the address bar shows that category's link
+  const catInUrl = useRef(false);
+  const showCategoryUrl = (id) => window.history.replaceState(null, '', `#/projects/${id}`);
+
+  // Shared links: #/projects/<category>[/<project>] opens that category (and project)
+  useEffect(() => {
+    const apply = () => {
+      const r = parseRoute();
+      if (!r) return;
+      catInUrl.current = true;
+      setActive(r.cat);
+      setOpen(r.work || null);
+      // jump past the cover to the work; again after images load, in case the page grew
+      const jump = () => (r.work ? sectionRef.current : listRef.current)?.scrollIntoView({ behavior: 'instant', block: 'start' });
+      requestAnimationFrame(jump);
+      setTimeout(jump, 500);
+      if (document.readyState !== 'complete') window.addEventListener('load', jump, { once: true });
+    };
+    apply();
+    window.addEventListener('hashchange', apply);
+    return () => window.removeEventListener('hashchange', apply);
+  }, []);
+
+  // keep the address bar in step with the open project (skip the first render)
+  const firstRun = useRef(true);
+  useEffect(() => {
+    if (firstRun.current) { firstRun.current = false; return; }
+    if (open || !catInUrl.current) setProjectUrl(open);
+    else showCategoryUrl(active); // closing a project returns to its category's link
+  }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const copyCategory = async () => {
+    if (await copyText(projectLink(active))) {
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1600);
+    }
+  };
 
   const list = byCat[active];
   const spans = layout(list.length);
@@ -33,6 +73,8 @@ export default function Projects() {
 
   const pick = (id) => {
     setActive(id);
+    catInUrl.current = true;
+    showCategoryUrl(id); // e.g. …/#/projects/2d — copy it from the address bar to send
     // On small screens, bring the list into view after choosing a category.
     if (window.matchMedia('(max-width: 720px)').matches) {
       requestAnimationFrame(() => listRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
@@ -40,7 +82,7 @@ export default function Projects() {
   };
 
   return (
-    <section className="section projects" id="projects">
+    <section className="section projects" id="projects" ref={sectionRef}>
       <div className="container">
         <div className="section__head">
           <Reveal as="p" className="section__kicker mono">(03) — projects</Reveal>
@@ -84,6 +126,9 @@ export default function Projects() {
           <div className="plist__head">
             <h3 className="plist__title">{cat.label}</h3>
             <span className="mono plist__count">{list.length} {list.length === 1 ? 'project' : 'projects'} · click a card for details</span>
+            <button className={`plist__copy mono ${copied ? 'is-done' : ''}`} onClick={copyCategory} title={projectLink(active)}>
+              {copied ? 'Link copied ✓' : `Copy link to ${cat.label}`}
+            </button>
           </div>
 
           <div className="works__grid" key={active}>

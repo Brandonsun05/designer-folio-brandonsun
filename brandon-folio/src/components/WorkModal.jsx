@@ -4,6 +4,7 @@ import SplinePlayer from './SplinePlayer.jsx';
 import JustifiedGallery from './JustifiedGallery.jsx';
 import AudioClip from './AudioClip.jsx';
 import Object3D from './Object3D.jsx';
+import { projectLink, copyText } from '../routes.js';
 
 // YouTube "facade": shows the thumbnail + play button, and only loads the
 // real player when clicked. Keeps the page fast with several videos.
@@ -78,6 +79,13 @@ export default function WorkModal({ work, list = [], onNavigate, onClose }) {
   const closeRef = useRef(null);
   const panelRef = useRef(null);
   const [zoom, setZoom] = useState(null);
+  const [linkCopied, setLinkCopied] = useState(false);
+  const copyLink = async () => {
+    if (await copyText(projectLink(work.cat, work.id))) {
+      setLinkCopied(true);
+      setTimeout(() => setLinkCopied(false), 1600);
+    }
+  };
 
   const idx = list.findIndex((w) => w.id === work.id);
   const prev = idx > 0 ? list[idx - 1] : null;
@@ -125,6 +133,9 @@ export default function WorkModal({ work, list = [], onNavigate, onClose }) {
       <div className="pd__panel" ref={panelRef} onClick={(e) => e.stopPropagation()}>
         <div className="pd__bar">
           <span className={`card__tag tag--${work.cat} mono pd__tag`}>{catLabel[work.cat]}</span>
+          <button className={`pd__link mono ${linkCopied ? 'is-done' : ''}`} onClick={copyLink} title={projectLink(work.cat, work.id)}>
+            {linkCopied ? 'Link copied ✓' : 'Copy link'}
+          </button>
           <span className="pd__count mono">{idx >= 0 ? `${idx + 1} / ${list.length}` : ''}</span>
           <button ref={closeRef} className="pd__close" onClick={onClose} aria-label="Close project">✕</button>
         </div>
