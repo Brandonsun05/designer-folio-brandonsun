@@ -9,7 +9,10 @@ import { isShareLink } from './routes.js';
 // stop the browser restoring the old scroll position, and drop any #section from the URL.
 // Exception: a shared project link (#/projects/...) keeps its address and goes straight to that work.
 if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
-if (!isShareLink()) {
+// The address follows you down the page (#/about …), so a plain refresh would land mid-page:
+// on refresh, always go back to the cover. Opening a copied link (not a refresh) still goes to its spot.
+const isReload = performance.getEntriesByType?.('navigation')?.[0]?.type === 'reload';
+if (isReload || !isShareLink()) {
   if (location.hash) history.replaceState(null, '', location.pathname + location.search);
   window.scrollTo(0, 0);
   window.addEventListener('load', () => { if (!isShareLink()) window.scrollTo(0, 0); });

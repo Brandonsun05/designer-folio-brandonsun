@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { parseSection, scrollToSection } from './routes.js';
+import { parseSection, scrollToSection, SECTIONS } from './routes.js';
 import Nav from './components/Nav.jsx';
 import Intro from './components/Intro.jsx';
 import Hero from './components/Hero.jsx';
@@ -27,6 +27,35 @@ export default function App() {
     const onHash = () => go(false);
     window.addEventListener('hashchange', onHash);
     return () => window.removeEventListener('hashchange', onHash);
+  }, []);
+
+  // The address bar follows the section in the middle of the screen (#/about, #/resume …),
+  // so whatever you're looking at can be copied straight from the browser.
+  // Cover + hero → plain address. Inside Projects a category/project link (#/projects/2d …) is kept.
+  useEffect(() => {
+    const ids = ['top', ...SECTIONS];
+    const els = ids.map((id) => document.getElementById(id)).filter(Boolean);
+    let current = null;
+    let t = 0;
+    const update = (id) => {
+      if (id === current) return;
+      current = id;
+      clearTimeout(t);
+      t = setTimeout(() => {
+        if (document.body.classList.contains('no-scroll')) return; // a project window is open
+        const h = window.location.hash;
+        if (id === 'projects' && h.startsWith('#/projects/')) return;
+        const next = id === 'top' ? '' : `#/${id}`;
+        if (h === next) return;
+        window.history.replaceState(null, '', next || window.location.pathname + window.location.search);
+      }, 120);
+    };
+    const io = new IntersectionObserver(
+      (entries) => entries.forEach((e) => { if (e.isIntersecting) update(e.target.id); }),
+      { rootMargin: '-48% 0px -48% 0px' } // the thin band across the middle of the screen
+    );
+    els.forEach((el) => io.observe(el));
+    return () => { io.disconnect(); clearTimeout(t); };
   }, []);
 
   return (

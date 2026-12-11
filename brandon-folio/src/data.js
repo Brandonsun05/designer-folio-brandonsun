@@ -65,7 +65,7 @@ export const categories = [
   { id: 'video', label: 'Video', blurb: 'Motion, VFX & audiovisual', color: 'pink' },
   { id: '2d', label: '2D', blurb: 'Brand, editorial & campaigns', color: 'orange' },
   { id: 'sound', label: 'Sound', blurb: 'Earcons, foley & music', color: 'yellow' },
-  { id: 'photo', label: 'Photography', blurb: 'Street & landscape', color: 'chrome' },
+  { id: 'photo', label: 'Photography', blurb: 'Landscape, street, people & cars', color: 'chrome' },
 ];
 
 export const catLabel = Object.fromEntries(categories.map((c) => [c.id, c.label]));
@@ -594,6 +594,29 @@ export const works = [
     gallery: [{ label: 'Series', n: 6 }],
     desc: 'Graffiti, plastic sheeting and hard light — street frames shot on Fujifilm.',
     tags: ['Street', 'Fujifilm'] },
+  { id: 'plaude', cat: 'photo', title: 'Plaude', meta: 'Photography · Portraits & behind the scenes',
+    tagline: 'Lend you my eyes',
+    tools: ['Fujifilm X-T5', 'Lightroom'],
+    brief: [
+      'Portraits, candid moments and behind-the-scenes shots with the Plaude team on a trip along the Victorian coast — from the lawn to the Twelve Apostles, a working farm and the sea.',
+      'Shot on a Fujifilm X-T5 and edited in Lightroom, keeping the light soft and the colour natural so the people stay the focus.',
+    ],
+    gallery: [
+      { label: 'Lawn & Twelve Apostles', n: 6, max: 4 },
+      { label: 'Farm & coast', n: 7, max: 4 },
+    ],
+    desc: 'Portraits and behind-the-scenes from a trip with the Plaude team.',
+    tags: ['Portraits', 'Event', 'Fujifilm'] },
+  { id: 'car-dealership', cat: 'photo', title: 'Car Dealership', meta: 'Photography · Automotive',
+    tagline: 'Lend you my eyes',
+    tools: ['Fujifilm X-T5', 'Lightroom'],
+    brief: [
+      'A shoot inside a car dealership workshop — an Audi R8 and a BMW X5 up on the hoists, the cockpits and leather interiors, the engine bay and the people who work on the cars.',
+      'Shot on a Fujifilm X-T5 and edited in Lightroom, using the workshop’s own light and its red hoists as part of the frame.',
+    ],
+    gallery: [{ label: 'Series', n: 6, max: 4 }],
+    desc: 'An automotive shoot in a dealership workshop.',
+    tags: ['Automotive', 'Commercial', 'Fujifilm'] },
 ].map((w) => {
   // gallery: a number (one group) or [{ label, n }] groups; files are 01.jpg, 02.jpg… in order
   const groups = typeof w.gallery === 'number' ? [{ label: '', n: w.gallery }] : w.gallery || [];
