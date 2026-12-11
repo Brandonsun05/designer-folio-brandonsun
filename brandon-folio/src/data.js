@@ -200,7 +200,7 @@ export const works = [
       embed: 'https://my.spline.design/untitled-e411a3c226d98c3168a86ca20b237777/',
       cover: media('projects/musical-planet/07.jpg'),
       cta: 'Play it here',
-      hint: 'click, then press keys to make music · best on a laptop',
+      hint: 'click, then press keys to make music',
     },
     links: [{ label: 'Open in Spline', href: 'https://my.spline.design/untitled-e411a3c226d98c3168a86ca20b237777/' }],
     gallery: [{ label: 'Prototyping & sound', n: 11 }, { label: 'Student Showcase', n: 6 }],

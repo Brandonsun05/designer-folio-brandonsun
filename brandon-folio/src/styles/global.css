@@ -535,9 +535,19 @@ ul { padding: 0; list-style: none; }
 .spl__txt strong { font-family: var(--f-display); font-weight: 900; text-transform: uppercase; font-size: clamp(1rem, 1.6vw, 1.35rem); line-height: 1; }
 .spl__txt .mono { font-size: 0.72rem; opacity: 0.8; }
 .spl__loading { position: absolute; inset: 0; display: grid; place-items: center; color: var(--paper); font-size: 0.85rem; }
+/* "best viewed on a laptop" — only on phones / touch screens */
+.only-touch { display: none; }
+@media (max-width: 720px), (hover: none) and (pointer: coarse) {
+  .only-touch { display: block; }
+}
 @media (max-width: 720px) {
-  .spl__txt .mono { display: none; }
+  .spl__txt .mono:not(.only-touch) { display: none; }
   .spl__cta { padding-right: 16px; }
+}
+.spl__txt .only-touch { opacity: 0.8; margin-top: 2px; }
+.sf__cta .only-touch { font-size: 0.68rem; font-weight: 500; opacity: 0.75; line-height: 1.1; }
+@media (max-width: 720px), (hover: none) and (pointer: coarse) {
+  .sf__cta { flex-direction: column; gap: 1px; border-radius: 18px; padding: 0.45em 1.1em; }
 }
 
 /* ---------- Sketchfab models ---------- */

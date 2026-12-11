@@ -63,7 +63,10 @@ function Sketchfab({ id, title, href, thumb }) {
         ) : (
           <button className="sf__facade" onClick={() => setOn(true)} aria-label={`Load 3D model: ${title}`}>
             {thumb && <img src={thumb} alt="" loading="lazy" />}
-            <span className="sf__cta mono"><span aria-hidden="true">⟲</span> View in 3D</span>
+            <span className="sf__cta mono">
+              <span><span aria-hidden="true">⟲</span> View in 3D</span>
+              <small className="only-touch">best viewed on a laptop</small>
+            </span>
           </button>
         )}
       </div>

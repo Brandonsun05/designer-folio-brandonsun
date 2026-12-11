@@ -25,7 +25,7 @@ function loadViewer() {
   - embed: public "my.spline.design/..." link → used in an iframe until a scene URL is set
   Shows a cover + "Play" button first, so the 3D only loads when someone wants it.
 */
-export default function SplinePlayer({ scene, embed, cover, title, cta = 'Play it here', hint = 'click, then press keys to make music · best on a laptop' }) {
+export default function SplinePlayer({ scene, embed, cover, title, cta = 'Play it here', hint = 'click, then press keys to make music' }) {
   const [on, setOn] = useState(false);
   const [ready, setReady] = useState(false);
   const boxRef = useRef(null);
@@ -55,6 +55,7 @@ export default function SplinePlayer({ scene, embed, cover, title, cta = 'Play i
             <span className="spl__txt">
               <strong>{cta}</strong>
               <span className="mono">{hint}</span>
+              <span className="mono only-touch">best viewed on a laptop</span>
             </span>
           </span>
         </button>
