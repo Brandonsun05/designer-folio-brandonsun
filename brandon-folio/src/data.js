@@ -545,6 +545,16 @@ export const works = [
       'Kitchen utensils were recorded as source material, then arranged into rhythmic patterns with MIDI in Reaper and shaped with pitch shifting and reverb, keeping every cue brief so it stays clear inside the app.',
     ],
     videos: [{ yt: 'hFjLpSS4gAc', label: 'Earcons demo' }],
+    soundsTitle: 'Listen — the four earcons',
+    sounds: [
+      { label: 'In-app sound cues',
+        tracks: [
+          { src: media('projects/earcons/sfx/splash.mp3'), label: 'Splash screen' },
+          { src: media('projects/earcons/sfx/notification.mp3'), label: 'Notification' },
+          { src: media('projects/earcons/sfx/achievement.mp3'), label: 'Achievement' },
+          { src: media('projects/earcons/sfx/alarm.mp3'), label: 'Alarm' },
+        ] },
+    ],
     gallery: [{ label: 'Process', n: 5 }],
     desc: 'Four celebratory sound cues for a cooking app.',
     tags: ['Earcons', 'Reaper'] },
